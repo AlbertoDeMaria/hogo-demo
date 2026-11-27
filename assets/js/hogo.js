@@ -190,8 +190,9 @@
       maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(m);
     const stretto = innerWidth < 900;
-    m.setView([44.42, 8.935], stretto ? 12.75 : 13.5);
-    if (el.dataset.centro) m.setView([44.418, 8.934], stretto ? 13 : 13.5);
+    m.setView([44.416, 8.968], stretto ? 12.25 : 13.25);
+    if (tipo === 'articolo') m.setView([44.419, 9.0131], stretto ? 13.5 : 14);
+    if (libera) m.setView([44.405, 8.985], stretto ? 11.5 : 12.25);
     const blocco = d.querySelector('[data-blocco-mappa]');
     let attivo = null;
     luoghi.forEach(t => {
