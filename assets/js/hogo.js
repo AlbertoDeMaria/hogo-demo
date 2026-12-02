@@ -4,12 +4,17 @@
   const ridotto = matchMedia('(prefers-reduced-motion: reduce)');
   const foto = (nome, w = 960) => `${base}assets/img/${nome}-${w}.webp`;
   const json = (sel, dove = d) => JSON.parse(dove.querySelector(sel)?.textContent || '[]');
+  const versione = new URL(d.currentScript?.src || location.href).searchParams.get('v') || '';
   window.HOGO = true;
+  let variante = d.body.dataset.home || new URLSearchParams(location.search).get('home') || '1';
+  if (!/^[1-4]$/.test(variante)) variante = '1';
   try {
     const home = d.body.dataset.home;
     if (home) sessionStorage.setItem('hogo-home', JSON.stringify({ n: home, href: location.pathname }));
+    else if (new URLSearchParams(location.search).has('home')) sessionStorage.setItem('hogo-home', JSON.stringify({ n: variante, href: `${base}${variante === '1' ? '' : `home-${variante}/`}` }));
     const s = JSON.parse(sessionStorage.getItem('hogo-home') || 'null');
     if (s && !home) {
+      variante = s.n;
       d.querySelectorAll('[data-home-link]').forEach(a => { a.href = s.href; });
       d.querySelector(`[data-versione="${s.n}"]`)?.setAttribute('aria-current', 'page');
     }
@@ -172,27 +177,94 @@
       ? 'Questa è una demo: l’iscrizione non è ancora attiva.'
       : 'Scrivi un indirizzo email valido.';
   }));
+  const STILI = {
+    1: { strati: ['terra', 'curve', 'maestre', 'fiumi', 'principale', 'gallerie', 'autostrada', 'ferrovia'],
+      voci: [['curva', 'Curve di livello ogni {passo} m'], ['strada', 'Strade principali'], ['ferrovia', 'Ferrovia'], ['segno', 'Tavole di Hogo']] },
+    2: { strati: ['terra', 'costruito', 'terziaria', 'secondaria', 'principale', 'gallerie', 'autostrada'],
+      voci: [['autostrada', 'Autostrade'], ['strada', 'Strade'], ['segno', 'Tavole di Hogo']] },
+    3: { strati: ['mare', 'terra', 'secondaria', 'principale', 'gallerie', 'autostrada'],
+      voci: [['mare', 'Mare'], ['strada', 'Strade principali'], ['segno', 'Tavole di Hogo']] },
+    4: { strati: ['terra', 'costruito', 'terziaria', 'secondaria', 'principale', 'autostrada', 'ferrovia'],
+      voci: [['costruito', 'Centri abitati'], ['strada', 'Strade'], ['segno', 'Tavole di Hogo']] },
+  };
+  const REGIONI = { liguria: { nome: 'Liguria', passo: 50, mare: [44.31, 8.86] }, badia: { nome: 'Alta Badia', passo: 100 } };
+  const datiMappe = {};
+  const carica = f => (datiMappe[f] ||= fetch(`${base}assets/mappe/${f}.json?v=${versione}`).then(r => r.json()));
+  const regioneDi = t => (t.lat > 46 ? 'badia' : 'liguria');
   const avviaMappe = () => d.querySelectorAll('[data-mappa]').forEach(el => {
     const tipo = el.dataset.mappa;
-    const luoghi = json('.dati-luoghi', el.parentElement);
     const libera = tipo === 'pagina';
+    const stile = STILI[variante];
+    const luoghi = json('.dati-luoghi', el.parentElement);
+    el.classList.add(`mappa--v${variante}`);
+    if (variante === '3' && !d.getElementById('righe-mare')) d.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="righe-mare" patternUnits="userSpaceOnUse" width="5" height="5"><rect width="5" height="1"/></pattern></defs></svg>');
     const m = L.map(el, {
       zoomControl: libera, scrollWheelZoom: libera, dragging: libera || !L.Browser.mobile, tap: false,
-      keyboard: libera, attributionControl: false, zoomSnap: 0.25,
+      keyboard: libera, attributionControl: false, zoomSnap: 0.25, maxZoom: 14, maxBoundsViscosity: 1,
+      renderer: L.svg({ padding: 0.6 }),
       zoomAnimation: !ridotto.matches, fadeAnimation: !ridotto.matches, markerZoomAnimation: !ridotto.matches,
     });
-    L.control.attribution({ position: 'topright', prefix: false }).addTo(m);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    }).addTo(m);
-    const stretto = innerWidth < 900;
-    m.setView([44.416, 8.968], stretto ? 12.25 : 13.25);
-    if (tipo === 'articolo') m.setView([44.419, 9.0131], stretto ? 13.5 : 14);
-    if (libera) m.setView([44.405, 8.985], stretto ? 11.5 : 12.25);
+    m.createPane('nomi').style.zIndex = 450;
+    let regione = 'liguria';
+    const legenda = L.DomUtil.create('div', `legenda${tipo === 'articolo' ? ' legenda--breve' : ''}`);
+    L.DomEvent.disableClickPropagation(legenda);
+    const titolo = libera
+      ? `<p class="legenda__regioni">${Object.entries(REGIONI).map(([k, r]) => `<button type="button" data-regione="${k}" aria-pressed="${k === regione}">${r.nome}</button>`).join('<span aria-hidden="true">·</span>')}</p>`
+      : `<p class="legenda__titolo">${REGIONI[regione].nome}</p>`;
+    legenda.innerHTML = `${titolo}<ul class="legenda__voci">${stile.voci.map(([k, t]) => `<li><span class="campione campione--${k}" aria-hidden="true"></span><span data-testo="${t}">${t}</span></li>`).join('')}</ul>`
+      + `<p class="legenda__fonti">Dati © <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">OpenStreetMap</a>${stile.strati.includes('curve') ? ' · rilievo Terrain Tiles (SRTM, EU-DEM)' : ''}</p>`;
+    const passo = () => legenda.querySelectorAll('[data-testo]').forEach(s => { s.textContent = s.dataset.testo.replace('{passo}', REGIONI[regione].passo); });
+    passo();
+    new (L.Control.extend({ onAdd: () => legenda }))({ position: 'topright' }).addTo(m);
+    const scala = L.control.scale({ imperial: false, maxWidth: 96, position: 'topright' }).addTo(m);
+    legenda.appendChild(scala.getContainer());
+    const strati = L.layerGroup().addTo(m);
+    const disegnate = {};
+    const disegna = async reg => {
+      if (disegnate[reg]) return disegnate[reg];
+      const [g, ...geo] = await Promise.all([carica(`${reg}/info`), ...stile.strati.map(k => carica(`${reg}/${k}`))]);
+      stile.strati.forEach((k, i) => L.geoJSON(geo[i], { className: `m-${k}`, interactive: false }).addTo(strati));
+      const nomi = REGIONI[reg].mare ? [...g.nomi, { n: 'Mar Ligure', r: 0, p: REGIONI[reg].mare }] : g.nomi;
+      nomi.forEach(x => L.marker(x.p, {
+        icon: L.divIcon({ className: `m-nome m-nome--${x.r}${x.a ? ` m-nome--${x.a}` : ''}`, html: `<span>${x.n}</span>`, iconSize: null }), interactive: false, keyboard: false, pane: 'nomi',
+      }).addTo(strati));
+      return (disegnate[reg] = L.latLngBounds([g.bbox[1], g.bbox[0]], [g.bbox[3], g.bbox[2]]));
+    };
+    const nomiPerZoom = () => {
+      const z = m.getZoom();
+      el.classList.toggle('z2', z >= 10.25);
+      el.classList.toggle('z3', z >= 11.25);
+      el.classList.toggle('z4', z >= 12.25);
+    };
+    m.on('zoomend', nomiPerZoom);
+    const inquadra = async (reg, anima = false) => {
+      regione = reg;
+      const stretto = innerWidth < 900;
+      const bl = el.parentElement.querySelector('.blocco');
+      const sotto = libera && stretto; // su telefono la legenda della pagina Mappa scende sopra il blocco
+      if (sotto) Object.assign(legenda.parentElement.style, { top: 'auto', bottom: `${(bl ? bl.offsetHeight + 16 : 0) + 12}px` });
+      m.setMaxBounds(null);
+      m.setMinZoom(0);
+      if (tipo === 'articolo') m.setView([44.405, 8.99], stretto ? 12 : 12.75, { animate: false });
+      else m.fitBounds(L.latLngBounds(luoghi.filter(t => regioneDi(t) === reg).map(t => [t.lat, t.lng])), {
+        paddingTopLeft: [stretto ? 24 : 72, sotto ? 112 : stretto ? legenda.offsetHeight + 40 : 72],
+        paddingBottomRight: [stretto ? 24 : 72, (bl ? bl.offsetHeight + 16 : 0) + 40 + (sotto ? legenda.offsetHeight + 12 : 0)], animate: anima && !ridotto.matches,
+      });
+      nomiPerZoom();
+      const limiti = await disegna(reg).catch(() => null);
+      if (!limiti) return;
+      m.setMinZoom(m.getBoundsZoom(limiti, true));
+      m.setMaxBounds(limiti);
+      legenda.querySelectorAll('[data-regione]').forEach(b => b.setAttribute('aria-pressed', b.dataset.regione === reg));
+      passo();
+    };
+    legenda.querySelectorAll('[data-regione]').forEach(b => b.addEventListener('click', () => inquadra(b.dataset.regione, true)));
+    inquadra(regione);
     const blocco = d.querySelector('[data-blocco-mappa]');
     let attivo = null;
     luoghi.forEach(t => {
-      const icona = L.divIcon({ className: '', html: `<span class="segno${t.n === 1 ? ' attivo' : ''}">${String(t.n).padStart(2, '0')}</span>`, iconSize: [26, 26], iconAnchor: [13, 13] });
+      const n = String(t.n).padStart(2, '0');
+      const icona = L.divIcon({ className: '', html: `<span class="segno${t.n === 1 ? ' attivo' : ''}" data-n="${n}">${n}</span>`, iconSize: [26, 26], iconAnchor: [13, 13] });
       const segno = L.marker([t.lat, t.lng], { icon: icona, keyboard: libera, title: t.nome, alt: t.nome }).addTo(m);
       segno.bindTooltip(t.nome, { className: 'etichetta-mappa', direction: 'top', offset: [0, -16] });
       if (t.n === 1) attivo = segno;
