@@ -103,12 +103,9 @@
   d.querySelectorAll('.indice').forEach(sez => {
     const dati = json('#dati-indice', sez);
     const righe = [...sez.querySelectorAll('.indice__riga')];
-    const barra = sez.querySelector('.indice__barra');
     const cornice = sez.querySelector('.indice__anteprima .cornice');
     const testo = sez.querySelector('.indice__anteprima .rientro');
     const attiva = i => {
-      righe.forEach((r, k) => r.classList.toggle('attiva', k === i));
-      barra.style.transform = `translateY(${righe[i].parentElement.offsetTop + righe[i].offsetTop}px)`;
       cambiaFoto(cornice, dati[i].foto, 960);
       testo.textContent = dati[i].perche;
     };
@@ -117,7 +114,6 @@
       r.addEventListener('focus', () => attiva(i));
     });
     attiva(0);
-    addEventListener('resize', () => attiva(righe.findIndex(r => r.classList.contains('attiva'))));
   });
   d.querySelectorAll('[data-unatavola]').forEach(sez => {
     const seq = json('#dati-una', sez);

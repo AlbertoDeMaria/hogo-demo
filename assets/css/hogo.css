@@ -167,8 +167,6 @@ a:hover .freccia--giu, a:focus-visible .freccia--giu { transform: translateY(3px
 .indice__riga { position: relative; height: 40px; background: var(--tratteggio) 0 0 / 100% 1px no-repeat; }
 .indice__riga .t-voce { padding-right: 18px; transition: transform var(--m-interazione) var(--m-righe); }
 .indice__riga .t-mono { padding-left: 0; }
-.indice__tabella { position: relative; }
-.indice__barra { position: absolute; left: 0; top: 0; width: 3px; height: 40px; background: var(--arancio); transition: transform var(--m-riga) var(--m-righe); pointer-events: none; }
 .indice__riga:hover .t-voce, .indice__riga:focus-visible .t-voce { transform: translateX(6px); }
 .indice__anteprima { grid-column: 3; grid-row: 2; display: flex; flex-direction: column; padding-top: 20px; }
 .indice__anteprima .cornice { aspect-ratio: 4 / 3; }
