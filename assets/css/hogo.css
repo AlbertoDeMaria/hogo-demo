@@ -204,6 +204,16 @@ a:hover .freccia--giu, a:focus-visible .freccia--giu { transform: translateY(3px
 .blocco--stretto { left: 40px; right: 40px; bottom: 16px; padding: 17px 23px 18px; }
 .blocco--stretto .t-mono { margin-bottom: 7px; }
 .blocco a.blocco__titolo:hover { color: var(--arancio); }
+.blocco__dati { min-width: 0; }
+.blocco__titolo { display: block; transition: color var(--m-interazione) var(--m-righe); }
+.blocco .indirizzo-mappa { margin-top: 10px; }
+.indirizzo-mappa { display: inline-grid; grid-template-columns: auto auto; justify-content: start; column-gap: .3em; }
+.indirizzo-mappa .t-mono { grid-column: 1 / -1; margin: 5px 0 0 !important; }
+.sez-mappa--apertura .leaflet-top { top: 88px; }
+.sez-mappa--apertura .leaflet-left .leaflet-control { margin-left: var(--bordo); }
+.blocco--apertura { align-items: flex-end; padding: 18px 23px 22px; }
+.blocco--apertura .blocco__titolo { margin-top: 2px; }
+.blocco--apertura .indirizzo-mappa { margin-top: 14px; }
 .persone { display: flex; flex-direction: column; align-items: center; background: var(--arancio); color: var(--bianco); padding: 48px var(--margine) 24px; text-align: center; }
 .persone h2 { max-width: 1392px; }
 .persone .cornice { width: 384px; height: 512px; margin-top: 40px; background: rgb(0 0 0 / .08); }
@@ -349,6 +359,33 @@ a:hover .freccia--giu, a:focus-visible .freccia--giu { transform: translateY(3px
 .passi { grid-column: 2; margin-top: 34px; padding-bottom: 1px; background: var(--tratteggio) 0 100% / 100% 1px no-repeat; }
 .passi li { display: grid; grid-template-columns: 56px 1fr; padding: 12px 0 20px; background: var(--tratteggio) 0 0 / 100% 1px no-repeat; }
 .passi .t-numero { color: var(--arancio); padding-top: 4px; }
+.piatti-lista { margin: 48px var(--margine) 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(13, auto); grid-auto-flow: column; border-top: var(--filetto); border-bottom: var(--filetto); }
+.piatti-lista li { background: var(--tratteggio) 0 0 / 100% 1px no-repeat; }
+.piatti-lista li:nth-child(1), .piatti-lista li:nth-child(14) { background: none; }
+.piatti-lista li:nth-child(n+14) { border-left: var(--filetto); padding-left: 24px; }
+.piatto-riga { display: grid; grid-template-columns: 48px 88px 1fr 40px; align-items: center; height: 88px; padding-right: 24px; }
+.piatto-riga > .t-mono { align-self: start; padding-top: 14px; }
+.disegno { width: auto; height: 32px; max-width: 56px; object-fit: contain; transition: transform var(--m-zoom) var(--m-righe); }
+.piatto-riga .disegno { justify-self: center; }
+.piatto-riga:hover .disegno, .piatto-riga:focus-visible .disegno { transform: scale(1.12) rotate(-4deg); }
+.piatto-riga__nome { align-self: start; min-width: 0; padding: 30px 0 0 8px; }
+.piatto-riga__nome .t-scheda { display: block; max-width: max-content; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.piatto-riga__nome .t-mono { display: block; margin-top: 6px; opacity: .6; }
+.piatto-riga:hover .card__nome, .piatto-riga:focus-visible .card__nome { background-size: 100% 1px; }
+.piatto-riga .freccia { justify-self: end; font-size: var(--fs-voce); }
+a.piatto-riga:hover .freccia--dx { transform: translateX(3px); }
+.piatto__testa { padding: 0 var(--margine); text-align: center; }
+.piatto__testa h1 { max-width: 1200px; margin: 0 auto; }
+.piatto__foto { width: min(100% - 2 * var(--margine), 1048px); margin: 56px auto 0; aspect-ratio: 3 / 2; }
+.piatto__corpo { width: min(100% - 2 * var(--margine), 1048px); margin: 48px auto 0; display: grid; grid-template-columns: 96px 1fr 48px 300px; padding: 24px 0 32px; background: var(--tratteggio) 0 0 / 100% 1px no-repeat, var(--tratteggio) 0 100% / 100% 1px no-repeat; }
+.piatto__segno { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+.piatto__segno .t-numero { color: var(--arancio); }
+.piatto__corpo .testo { grid-column: 2; }
+.piatto__corpo .scheda-dati { grid-column: 4; grid-row: 1; padding-top: 0; }
+.piatto__corpo .scheda-dati dl > div:first-child { background: none; padding-top: 2px; }
+.piatto__tutti { margin-top: 120px; margin-bottom: 122px; }
+.piatto__tutti .piatti__elenco { margin-top: 8px; }
+.piatti__elenco a[aria-current] { color: var(--arancio); }
 .elenco-testa { padding: 0 var(--margine); }
 .elenco-testa h1 { max-width: 1200px; }
 .filtri { display: flex; align-items: center; gap: 16px; margin-top: 48px; }
@@ -425,6 +462,7 @@ body.bloccato { overflow: hidden; }
 .campione--mare { border: 1px solid currentColor; background: repeating-linear-gradient(currentColor 0 1px, transparent 1px 4px); background-clip: content-box; padding: 1px; opacity: .7; }
 .campione--costruito { background: var(--mappa-costruito); }
 .campione--segno::before { content: ''; width: 10px; height: 10px; background: var(--nero); }
+.legenda__aiuto { margin-top: 8px; }
 .legenda__fonti { margin-top: 10px; font-size: 9px; line-height: 12px; letter-spacing: 0; text-transform: none; opacity: .6; }
 .legenda .legenda__fonti a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .legenda .leaflet-control-scale { margin: 9px 0 0; }
@@ -575,6 +613,10 @@ body.bloccato { overflow: hidden; }
   .blocco .bottone { margin-top: 36px; padding: 12px 16px; }
   .blocco--stretto { left: var(--bordo); right: var(--bordo); }
   .blocco--stretto .bottone { margin-top: 16px; }
+  .blocco--apertura .bottone { margin-top: 20px; }
+  .blocco--apertura .indirizzo-mappa { margin-top: 10px; }
+  .sez-mappa--apertura { height: max(640px, 100svh); }
+  .sez-mappa--apertura .leaflet-top { top: 100px; }
   .persone { padding-top: 32px; padding-bottom: 16px; }
   .persone .cornice { width: 270px; height: 360px; margin-top: 32px; }
   .persone__nome { margin-top: 18px; }
@@ -676,5 +718,19 @@ body.bloccato { overflow: hidden; }
   .voce__luogo { grid-column: 2; padding-top: 6px; }
   .voce__leggi { display: none; }
   .pagina-mappa { height: calc(100svh - 0px); }
+  .piatti-lista { margin-top: 24px; display: block; }
+  .piatti-lista li:nth-child(n) { background: var(--tratteggio) 0 0 / 100% 1px no-repeat; border-left: 0; padding-left: 0; }
+  .piatti-lista li:first-child { background: none; }
+  .piatto-riga { grid-template-columns: 28px 64px 1fr 24px; height: 72px; padding-right: 0; }
+  .piatto-riga > .t-mono { padding-top: 12px; }
+  .piatto-riga .disegno { height: 26px; max-width: 46px; }
+  .piatto-riga__nome { padding-top: 25px; }
+  .piatto-riga__nome .t-scheda { font-size: 20px; line-height: 22px; }
+  .piatto-riga__nome .t-mono { margin-top: 4px; }
+  .piatto__foto { margin-top: 32px; aspect-ratio: 358 / 280; }
+  .piatto__corpo { display: block; margin-top: 32px; padding: 16px 0 24px; }
+  .piatto__segno { flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .piatto__corpo .scheda-dati { margin-top: 32px; }
+  .piatto__tutti { margin-top: 64px !important; margin-bottom: 80px; }
   .menu__voci li a { font-size: 26px; line-height: 28px; }
 }

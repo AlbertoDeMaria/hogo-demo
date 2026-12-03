@@ -193,14 +193,15 @@
   const regioneDi = t => (t.lat > 46 ? 'badia' : 'liguria');
   const avviaMappe = () => d.querySelectorAll('[data-mappa]').forEach(el => {
     const tipo = el.dataset.mappa;
-    const libera = tipo === 'pagina';
+    const pagina = tipo === 'pagina';
+    const libera = tipo !== 'articolo';
     const stile = STILI[variante];
     const luoghi = json('.dati-luoghi', el.parentElement);
     el.classList.add(`mappa--v${variante}`);
     if (variante === '3' && !d.getElementById('righe-mare')) d.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="righe-mare" patternUnits="userSpaceOnUse" width="5" height="5"><rect width="5" height="1"/></pattern></defs></svg>');
     const m = L.map(el, {
-      zoomControl: libera, scrollWheelZoom: libera, dragging: libera || !L.Browser.mobile, tap: false,
-      keyboard: libera, attributionControl: false, zoomSnap: 0.25, maxZoom: 14, maxBoundsViscosity: 1,
+      zoomControl: true, scrollWheelZoom: pagina, dragging: pagina || !L.Browser.mobile, tap: false,
+      keyboard: true, attributionControl: false, zoomSnap: 0.25, maxZoom: 14, maxBoundsViscosity: 1,
       renderer: L.svg({ padding: 0.6 }),
       zoomAnimation: !ridotto.matches, fadeAnimation: !ridotto.matches, markerZoomAnimation: !ridotto.matches,
     });
@@ -212,6 +213,7 @@
       ? `<p class="legenda__regioni">${Object.entries(REGIONI).map(([k, r]) => `<button type="button" data-regione="${k}" aria-pressed="${k === regione}">${r.nome}</button>`).join('<span aria-hidden="true">·</span>')}</p>`
       : `<p class="legenda__titolo">${REGIONI[regione].nome}</p>`;
     legenda.innerHTML = `${titolo}<ul class="legenda__voci">${stile.voci.map(([k, t]) => `<li><span class="campione campione--${k}" aria-hidden="true"></span><span data-testo="${t}">${t}</span></li>`).join('')}</ul>`
+      + (L.Browser.mobile && !pagina ? '<p class="legenda__aiuto">Due dita per muovere la mappa</p>' : '')
       + `<p class="legenda__fonti">Dati © <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">OpenStreetMap</a>${stile.strati.includes('curve') ? ' · rilievo Terrain Tiles (SRTM, EU-DEM)' : ''}</p>`;
     const passo = () => legenda.querySelectorAll('[data-testo]').forEach(s => { s.textContent = s.dataset.testo.replace('{passo}', REGIONI[regione].passo); });
     passo();
@@ -241,13 +243,13 @@
       regione = reg;
       const stretto = innerWidth < 900;
       const bl = el.parentElement.querySelector('.blocco');
-      const sotto = libera && stretto; // su telefono la legenda della pagina Mappa scende sopra il blocco
+      const sotto = libera && stretto; // su telefono la legenda della pagina Mappa e dell'apertura scende sopra il blocco
       if (sotto) Object.assign(legenda.parentElement.style, { top: 'auto', bottom: `${(bl ? bl.offsetHeight + 16 : 0) + 12}px` });
       m.setMaxBounds(null);
       m.setMinZoom(0);
       if (tipo === 'articolo') m.setView([44.405, 8.99], stretto ? 12 : 12.75, { animate: false });
       else m.fitBounds(L.latLngBounds(luoghi.filter(t => regioneDi(t) === reg).map(t => [t.lat, t.lng])), {
-        paddingTopLeft: [stretto ? 24 : 72, sotto ? 112 : stretto ? legenda.offsetHeight + 40 : 72],
+        paddingTopLeft: [stretto ? 24 : 72, sotto ? 112 : stretto ? legenda.offsetHeight + 112 : 120],
         paddingBottomRight: [stretto ? 24 : 72, (bl ? bl.offsetHeight + 16 : 0) + 40 + (sotto ? legenda.offsetHeight + 12 : 0)], animate: anima && !ridotto.matches,
       });
       nomiPerZoom();
@@ -260,12 +262,12 @@
     };
     legenda.querySelectorAll('[data-regione]').forEach(b => b.addEventListener('click', () => inquadra(b.dataset.regione, true)));
     inquadra(regione);
-    const blocco = d.querySelector('[data-blocco-mappa]');
+    const blocco = el.parentElement.querySelector('[data-blocco-mappa]');
     let attivo = null;
     luoghi.forEach(t => {
       const n = String(t.n).padStart(2, '0');
       const icona = L.divIcon({ className: '', html: `<span class="segno${t.n === 1 ? ' attivo' : ''}" data-n="${n}">${n}</span>`, iconSize: [26, 26], iconAnchor: [13, 13] });
-      const segno = L.marker([t.lat, t.lng], { icon: icona, keyboard: libera, title: t.nome, alt: t.nome }).addTo(m);
+      const segno = L.marker([t.lat, t.lng], { icon: icona, keyboard: true, title: t.nome, alt: t.nome }).addTo(m);
       segno.bindTooltip(t.nome, { className: 'etichetta-mappa', direction: 'top', offset: [0, -16] });
       if (t.n === 1) attivo = segno;
       segno.on('click', () => {
@@ -274,8 +276,12 @@
         segno.getElement().firstChild.classList.add('attivo');
         attivo = segno;
         const campo = n => blocco.querySelector(`[data-campo="${n}"]`);
+        campo('numero').textContent = `${n}/14`;
+        campo('luogo').textContent = [t.localita, t.regione].filter(Boolean).join(', ');
         campo('nome').textContent = t.nome;
-        campo('indirizzo').textContent = t.n === 1 ? 'Via Francesco Mignone, 8, 16133 Genova GE' : [t.localita, t.regione].filter(Boolean).join(', ');
+        campo('via').textContent = t.indirizzo;
+        campo('coordinate').textContent = t.gms;
+        campo('indirizzo').href = `https://www.google.com/maps/search/?api=1&query=${t.lat},${t.lng}`;
         campo('portami').href = `https://www.google.com/maps/dir/?api=1&destination=${t.lat},${t.lng}`;
         m.panTo([t.lat, t.lng], { animate: !ridotto.matches });
       });
